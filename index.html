@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>骰寶大小</title>
+<meta name="claude:search" content="澳門賭場風格的骰寶網頁遊戲：三顆骰子用 3D 物理引擎在紅絨圓盤裡翻滾，停下後依朝上點數開大、小、單、雙或豹子。可以用籌碼押注，有路單和實際機率對照理論機率。A Macau casino style sic bo dice game in red and gold with real physics, chips, betting areas and a results road.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#140406;--felt:#7c0d16;--felt2:#5a0910;--ink:#fbefd6;--mute:#d9b9a0;--gold:#f0c75e;--gold2:#a8802a;--big:#ff4d5e;--small:#5cc3ff;--line:#3a1216}
+*{box-sizing:border-box;min-width:0;touch-action:manipulation} /* no double-tap zoom; pinch zoom still works */
+body{margin:0;background:radial-gradient(ellipse at 50% 0,#3a0a10,var(--bg) 70%) fixed;color:var(--ink);font:16px/1.5 system-ui,-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+main{--pt:10px;max-width:1100px;margin:0 auto;padding:var(--pt) 14px 32px}
+.top{display:flex;flex-direction:column;height:calc(100svh - var(--pt));min-height:520px;padding-bottom:12px}
+header{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 16px;padding:4px 2px 12px;border-bottom:2px solid var(--gold2);margin-bottom:12px}
+h1{font:900 clamp(32px,6vw,50px)/1.05 "Noto Serif TC",serif;margin:0;color:var(--gold);text-shadow:0 2px 0 #5a3a00,0 0 18px #f0c75e55}
+h1 small{font:700 15px system-ui,sans-serif;color:var(--mute);margin-inline-start:10px;letter-spacing:.05em}
+.acts{display:flex;gap:8px}
+#snd,#hap{min-height:36px;padding:0 12px;font-size:14px}
+#snd[aria-pressed=true],#hap[aria-pressed=true]{color:var(--gold);border-color:var(--gold)}
+#hap[hidden]{display:none}
+#table.need{animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.bal{display:flex;gap:10px;align-items:center;font-variant-numeric:tabular-nums}
+.bal span{color:var(--mute);font-size:14px}
+.bal b{font:900 26px "Noto Serif TC",serif;color:var(--gold)}
+#stage{position:relative;flex:1 1 auto;min-height:260px;border-radius:22px;overflow:hidden;background:#0b0203;cursor:pointer;touch-action:manipulation;box-shadow:inset 0 0 0 3px var(--gold2),0 10px 40px #000a}
+#cv{display:block;width:100%;height:100%}
+#res{position:absolute;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none;opacity:0;transition:opacity .25s}
+#res.on{opacity:1}
+#res b{display:block;font:900 clamp(130px,30vw,260px)/1 "Noto Serif TC",serif;-webkit-text-stroke:3px #2a0a00;text-shadow:0 8px 30px #000c;transform:scale(.6);transition:transform .35s cubic-bezier(.2,1.6,.4,1)}
+#res.on b{transform:scale(1)}
+#res span{display:inline-block;margin:10px auto 0;padding:6px 18px;border-radius:99px;background:#000b;border:1px solid var(--gold2);font-size:clamp(17px,3vw,22px);font-variant-numeric:tabular-nums}
+#res em{display:block;font-style:normal;font-weight:800;font-size:clamp(20px,3.6vw,28px);margin-top:8px;text-shadow:0 2px 6px #000}
+#res.big b{color:var(--big)}#res.small b{color:var(--small)}#res.triple b{color:var(--gold)}
+#hint{position:absolute;left:0;right:0;bottom:14px;text-align:center;color:#fffd;font-size:15px;pointer-events:none;text-shadow:0 1px 3px #000;transition:opacity .3s}
+
+/* betting table */
+#table{flex:none;margin-top:10px;padding:8px;border-radius:18px;background:repeating-linear-gradient(45deg,#ffffff05 0 2px,transparent 2px 6px),var(--felt);border:3px solid var(--gold2);display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr 1.4fr;gap:8px}
+.bet{position:relative;min-height:84px;border:2px solid var(--gold);border-radius:12px;background:#ffffff08;color:var(--ink);display:grid;place-content:center;text-align:center;cursor:pointer;padding:8px 4px;font-family:inherit;transition:background .2s,box-shadow .2s}
+.bet:hover{background:#ffffff14}
+.bet:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.bet strong{font:900 clamp(28px,4.6vw,44px)/1 "Noto Serif TC",serif;color:var(--gold)}
+.bet.t strong{font-size:clamp(20px,3vw,28px)}
+.bet small{display:block;font-size:13px;color:var(--mute);margin-top:4px}
+.bet .stake{position:absolute;z-index:2;top:-10px;right:-8px;min-width:62px;height:62px;border-radius:50%;display:none;place-content:center;font:800 16px system-ui;text-shadow:0 1px 2px #000;color:#fff;background:radial-gradient(circle,#c41e2e 52%,#fff 53% 60%,#c41e2e 61%);box-shadow:0 2px 6px #000a;font-variant-numeric:tabular-nums}
+.bet .stake.on{display:grid}
+.bet.win{background:#f0c75e33;box-shadow:0 0 0 3px var(--gold),0 0 26px #f0c75eaa;animation:pulse 1s ease-in-out 3}
+@keyframes pulse{50%{background:#f0c75e66}}
+.controls{flex:none;display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0 0}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{width:58px;height:58px;padding:0;flex:none;border-radius:50%;border:0;font:800 13px system-ui;white-space:nowrap;letter-spacing:-.02em;color:#fff;cursor:pointer;box-shadow:0 3px 0 #0008;background:radial-gradient(circle,var(--c) 50%,#fff 51% 58%,var(--c) 59% 100%);transition:transform .15s}
+.chip.mid{font-size:12px;letter-spacing:-.04em}
+.chip.long{font-size:11px;letter-spacing:-.05em}
+.chip[aria-pressed=true]{transform:translateY(-6px);box-shadow:0 0 0 3px var(--gold),0 8px 12px #000a}
+.chip:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.sp{flex:1}
+.btn{font-family:inherit;font-size:16px;font-weight:700;min-height:48px;padding:0 18px;border-radius:99px;border:1px solid var(--gold2);background:transparent;color:var(--mute);cursor:pointer}
+#roll{white-space:nowrap;font:900 22px "Noto Serif TC",serif;min-height:58px;padding:0 40px;border:0;background:linear-gradient(#ffe08a,#d9a531);color:#4a1a00;box-shadow:0 4px 0 #7a5300}
+.btn:disabled,#roll:disabled{opacity:.5;cursor:wait}
+.btn:focus-visible,#roll:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+
+/* road */
+h2{font:900 20px "Noto Serif TC",serif;color:var(--gold);margin:0 0 10px}
+.card{background:#00000040;border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-top:14px}
+#road{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory}
+#road div{flex:none;width:58px;scroll-snap-align:end;text-align:center;border-radius:10px;padding:6px 2px;background:#ffffff0a;font-variant-numeric:tabular-nums}
+#road .d{font-size:13px;line-height:1.2;color:var(--mute)}
+#road .s{font-size:20px;font-weight:800}
+#road .k{font:900 18px "Noto Serif TC",serif}
+.big{color:var(--big)}.small{color:var(--small)}.triple{color:var(--gold)}
+#road .empty{width:auto;color:var(--mute);background:none}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.row{display:grid;grid-template-columns:2.4em minmax(0,1fr);gap:4px 10px;align-items:center;margin:10px 0;font-variant-numeric:tabular-nums}
+.row b{font:900 22px "Noto Serif TC",serif}
+.track{position:relative;height:14px;background:#ffffff14;border-radius:7px;overflow:hidden}
+.fill{height:100%;border-radius:7px;transition:width .4s}
+.mark{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink)}
+.row small{grid-column:2;color:var(--mute);margin-top:-4px}
+.card p{margin:6px 0;color:var(--mute);font-size:15px}
+.card p strong{color:var(--ink)}
+
+.acts2{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+.modal{position:fixed;inset:0;z-index:10;background:#000b;display:grid;place-items:center;padding:16px}
+.modal[hidden]{display:none}
+.box{width:min(520px,100%);max-height:86svh;display:flex;flex-direction:column;background:#22070b;border:2px solid var(--gold2);border-radius:18px;padding:16px;box-shadow:0 20px 60px #000}
+.box h2{margin:0}
+.mhead{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.x{min-height:40px}
+.msum{color:var(--mute);font-size:15px;margin:8px 0 10px}
+.hlist{overflow-y:auto;border-top:1px solid var(--line)}
+.hrow{display:grid;grid-template-columns:3.4em 4.6em 2.4em 2.6em minmax(0,1fr);gap:6px;align-items:center;padding:9px 2px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;font-size:15px}
+.hrow .no{color:var(--mute);font-size:13px}
+.hrow .dd{font-size:20px;letter-spacing:1px;line-height:1}
+.hrow .sm{font-weight:800;text-align:end}
+.hrow .kk{font:900 18px "Noto Serif TC",serif;text-align:center}
+.hrow .nt{text-align:end;color:var(--mute)}
+.hrow .nt.w{color:var(--gold)}
+.lbl{font-weight:700;margin-top:4px}
+#initIn{font:800 22px system-ui;min-height:52px;margin-top:6px;padding:0 14px;border-radius:12px;border:2px solid var(--gold2);background:#0006;color:var(--gold);width:100%;font-variant-numeric:tabular-nums}
+#initIn:focus{outline:none;border-color:var(--gold)}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.presets .btn{min-height:40px;font-size:14px}
+.err{color:var(--big);min-height:1.4em;margin:8px 0 0;font-size:14px}
+.mfoot{display:flex;justify-content:flex-end;gap:10px;margin-top:8px}
+.btn.ok{background:linear-gradient(#ffe08a,#d9a531);color:#4a1a00;border:0}
+#toast{position:fixed;left:50%;top:72px;z-index:5;transform:translateX(-50%);background:#000d;border:1px solid var(--gold2);padding:10px 18px;border-radius:99px;opacity:0;transition:opacity .3s;pointer-events:none}
+#toast.on{opacity:1}
+@media(max-width:640px){
+ main{--pt:max(30px,env(safe-area-inset-top));padding:var(--pt) 10px 24px} /* keep the header below the phone's top bar fade */
+ header{padding:0 2px 6px;margin-bottom:8px;flex-wrap:nowrap}
+ h1{font-size:28px}h1 small{display:none}
+ .bal b{font-size:22px}
+ #stage{border-radius:16px}
+ #table{grid-template-columns:1.25fr 1fr 1.1fr 1fr 1.25fr;gap:5px;padding:6px;margin-top:8px;border-width:2px}
+ .bet{min-height:64px;padding:4px 2px;border-radius:9px}
+ .bet strong{font-size:28px}.bet.t strong{font-size:19px}
+ .bet small{font-size:10.5px;margin-top:2px;line-height:1.2}
+ .bet .stake{min-width:44px;height:44px;font-size:11px;white-space:nowrap;padding:0 3px;top:-9px;right:-7px}
+ .controls{gap:6px;margin-top:10px}
+ .chips{gap:6px}
+ .chip{width:42px;height:42px;font-size:10.5px}
+ .chip.mid{font-size:9.5px}
+ .chip.long{font-size:8.5px}
+ .chips{gap:5px}
+ .acts{gap:5px;margin-inline-start:auto}
+ #snd,#hap{min-height:32px;padding:0 8px;font-size:12px}
+ .bal{gap:6px}
+ .chip[aria-pressed=true]{transform:translateY(-3px)}
+ .btn{min-height:44px;padding:0 9px;font-size:13px}
+ #roll{flex:1 0 100%;min-height:50px;font-size:21px}
+}
+@media(prefers-reduced-motion:reduce){#res b,.fill{transition:none}.bet.win{animation:none}}
+</style>
+</head>
+<body>
+<main>
+<div class="top">
+<header>
+<h1>骰寶<small>SIC BO · 大小</small></h1>
+<div class="bal"><button class="btn" id="snd" aria-pressed="true">聲音 開</button><button class="btn" id="hap" aria-pressed="true" hidden>震動 開</button><span>籌碼</span><b id="bal">100萬</b></div>
+</header>
+
+<div id="stage" role="button" tabindex="0" aria-label="開骰">
+<canvas id="cv"></canvas>
+<div id="res" aria-live="polite"><div><b id="rc"></b><span id="rs"></span><em id="rw"></em></div></div>
+<div id="hint">先選籌碼並押注，再按「開骰」</div>
+</div>
+
+<div id="table">
+<button class="bet" id="b-small" data-k="small"><strong>小</strong><small>4–10 · 1 賠 1</small><span class="stake"></span></button>
+<button class="bet t" id="b-odd" data-k="odd"><strong>單</strong><small>1 賠 1</small><span class="stake"></span></button>
+<button class="bet t" id="b-triple" data-k="triple"><strong>任圍</strong><small>豹子 · 1 賠 30</small><span class="stake"></span></button>
+<button class="bet t" id="b-even" data-k="even"><strong>雙</strong><small>1 賠 1</small><span class="stake"></span></button>
+<button class="bet" id="b-big" data-k="big"><strong>大</strong><small>11–17 · 1 賠 1</small><span class="stake"></span></button>
+</div>
+
+<div class="controls">
+<div class="chips" id="chips"></div>
+<span class="sp"></span>
+<div class="acts"><button class="btn" id="clear">清除注碼</button><button class="btn" id="again">重複下注</button></div>
+<button id="roll">開骰</button>
+</div>
+
+</div>
+<div class="card">
+<h2>路單</h2>
+<div id="road"></div>
+<div class="acts2"><button class="btn" id="histBtn">擲骰記錄</button><button class="btn" id="reset">重置記錄</button></div>
+</div>
+
+<div class="grid2">
+<div class="card">
+<h2>實際 vs 理論 <span id="n" style="font:400 15px system-ui;color:var(--mute)"></span></h2>
+<div id="stats"></div>
+<p>白線是理論機率；開越多局，色條越貼近白線。</p>
+</div>
+</div>
+</main>
+<div id="toast"></div>
+<div class="modal" id="mHist" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="mHistT">
+<div class="mhead"><h2 id="mHistT">擲骰記錄</h2><button class="btn x" data-close>關閉</button></div>
+<p id="histSum" class="msum"></p>
+<div class="hlist" id="hlist"></div>
+</div></div>
+<div class="modal" id="mReset" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="mResetT">
+<h2 id="mResetT">重置記錄</h2>
+<p class="msum">清除所有擲骰記錄、路單與統計，並以下面的籌碼重新開始。</p>
+<label for="initIn" class="lbl">初始籌碼</label>
+<input id="initIn" type="text" inputmode="numeric" autocomplete="off">
+<div class="presets" id="presets"></div>
+<p class="err" id="initErr"></p>
+<div class="mfoot"><button class="btn" data-close>取消</button><button class="btn ok" id="resetOk">確定重置</button></div>
+</div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cannon.js/0.6.2/cannon.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const stage=$('#stage'),cv=$('#cv'),rollBtn=$('#roll');
+const R=3.4,S=1.35,H=S/2,RIM=.55,WH=1.4;
+
+/* ===== three.js scene ===== */
+const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputEncoding=THREE.sRGBEncoding;
+const scene=new THREE.Scene();scene.background=new THREE.Color('#0b0203');
+const cam=new THREE.PerspectiveCamera(36,1,.1,100);
+scene.add(new THREE.HemisphereLight('#fff1d6','#2a0508',.55));
+const spot=new THREE.SpotLight('#fff3dc',1.25,40,Math.PI/5,.55,1);
+spot.position.set(2,14,4);spot.castShadow=true;spot.shadow.mapSize.set(1024,1024);spot.shadow.radius=4;
+scene.add(spot);scene.add(spot.target);
+
+function canvasTex(size,draw){const c=document.createElement('canvas');c.width=c.height=size;draw(c.getContext('2d'),size);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t}
+/* velvet dish with gold ring pattern */
+const velvet=canvasTex(512,(g,s)=>{
+ const gr=g.createRadialGradient(s/2,s/2,s*.05,s/2,s/2,s/2);gr.addColorStop(0,'#a3121f');gr.addColorStop(1,'#5c0710');g.fillStyle=gr;g.fillRect(0,0,s,s);
+ for(let i=0;i<14000;i++){g.fillStyle=`rgba(${Math.random()<.5?0:255},0,0,.05)`;g.fillRect(Math.random()*s,Math.random()*s,2,2)}
+ g.strokeStyle='#f0c75e88';g.lineWidth=3;[.44,.42].forEach(r=>{g.beginPath();g.arc(s/2,s/2,s*r,0,7);g.stroke()});
+ g.strokeStyle='#f0c75e33';g.lineWidth=2;g.beginPath();g.arc(s/2,s/2,s*.16,0,7);g.stroke();
+});
+const dish=new THREE.Mesh(new THREE.CircleGeometry(R+.05,64),new THREE.MeshStandardMaterial({map:velvet,roughness:1}));
+const plat=new THREE.Group();scene.add(plat);
+dish.rotation.x=-Math.PI/2;dish.receiveShadow=true;plat.add(dish);
+const gold=new THREE.MeshStandardMaterial({color:'#f0c75e',roughness:.28,metalness:.9});
+const lacquer=new THREE.MeshStandardMaterial({color:'#1a0204',roughness:.35,metalness:.2,side:THREE.DoubleSide});
+const wall=new THREE.Mesh(new THREE.CylinderGeometry(R+RIM/2,R+RIM/2,WH,64,1,true),lacquer);wall.position.y=WH/2;wall.receiveShadow=true;plat.add(wall);
+const ring=new THREE.Mesh(new THREE.TorusGeometry(R+RIM/2,RIM/2,20,96),gold);ring.rotation.x=Math.PI/2;ring.position.y=WH;ring.castShadow=true;plat.add(ring);
+/* glass dome over the dish, as on Macau electronic shakers */
+const dome=new THREE.Mesh(new THREE.SphereGeometry(R+RIM/2,48,20,0,Math.PI*2,0,Math.PI/2),new THREE.MeshStandardMaterial({color:'#ffffff',transparent:true,opacity:.07,roughness:.05,metalness:.3,depthWrite:false}));
+dome.scale.y=.75;dome.position.y=WH;plat.add(dome);
+const domeRim=new THREE.Mesh(new THREE.TorusGeometry(R+RIM/2,.06,8,96),new THREE.MeshStandardMaterial({color:'#ffffff',transparent:true,opacity:.35,roughness:.1}));domeRim.rotation.x=Math.PI/2;domeRim.position.y=WH+.02;plat.add(domeRim);
+const base=new THREE.Mesh(new THREE.TorusGeometry(R+RIM*.8,.18,12,96),gold);base.rotation.x=Math.PI/2;base.position.y=.05;plat.add(base);
+/* dark table around the dish */
+const tbl=new THREE.Mesh(new THREE.PlaneGeometry(40,40),new THREE.MeshStandardMaterial({color:'#1c0306',roughness:.9}));
+tbl.rotation.x=-Math.PI/2;tbl.position.y=-.01;tbl.receiveShadow=true;scene.add(tbl);
+
+/* dice faces: 1 and 4 red, as on Macau tables */
+const PIPS={1:[[.5,.5]],2:[[.28,.28],[.72,.72]],3:[[.25,.25],[.5,.5],[.75,.75]],4:[[.28,.28],[.72,.28],[.28,.72],[.72,.72]],5:[[.26,.26],[.74,.26],[.5,.5],[.26,.74],[.74,.74]],6:[[.28,.24],[.72,.24],[.28,.5],[.72,.5],[.28,.76],[.72,.76]]};
+const faceMat=n=>new THREE.MeshStandardMaterial({roughness:.3,map:canvasTex(256,(g,s)=>{
+ const bg=g.createRadialGradient(s/2,s/2,s*.3,s/2,s/2,s*.75);bg.addColorStop(0,'#fdf8ee');bg.addColorStop(1,'#e9dfcd');g.fillStyle=bg;g.fillRect(0,0,s,s);
+ const red=n===1||n===4;
+ PIPS[n].forEach(([x,y])=>{const pr=n===1?s*.17:s*.085;const gr=g.createRadialGradient(x*s-pr*.3,y*s-pr*.3,pr*.1,x*s,y*s,pr);gr.addColorStop(0,red?'#ef3b50':'#3a3a3a');gr.addColorStop(1,red?'#9c0f22':'#0d0d0d');g.fillStyle=gr;g.beginPath();g.arc(x*s,y*s,pr,0,7);g.fill()});
+})});
+/* BoxGeometry face order: +x,-x,+y,-y,+z,-z ; opposite faces sum to 7 */
+const FACE_VAL=[1,6,2,5,3,4];
+const FACE_N=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
+const mats=FACE_VAL.map(faceMat);
+/* rounded die: a finely divided box whose corners and edges are pulled onto spheres of radius RR */
+const RR=S*.14;
+const dieGeo=new THREE.BoxGeometry(S,S,S,10,10,10);
+{const pos=dieGeo.attributes.position,nor=dieGeo.attributes.normal,v=new THREE.Vector3(),c=new THREE.Vector3(),k=H-RR;
+ for(let i=0;i<pos.count;i++){v.fromBufferAttribute(pos,i);
+  c.set(Math.max(-k,Math.min(k,v.x)),Math.max(-k,Math.min(k,v.y)),Math.max(-k,Math.min(k,v.z)));
+  v.sub(c).normalize();nor.setXYZ(i,v.x,v.y,v.z);v.multiplyScalar(RR).add(c);pos.setXYZ(i,v.x,v.y,v.z)}
+ pos.needsUpdate=nor.needsUpdate=true;dieGeo.computeBoundingSphere()}
+
+/* ===== physics (cannon.js) ===== */
+const world=new CANNON.World();
+world.gravity.set(0,-40,0);world.broadphase=new CANNON.NaiveBroadphase();world.solver.iterations=16;world.allowSleep=true;
+const mGround=new CANNON.Material(),mWall=new CANNON.Material(),mDie=new CANNON.Material();
+world.addContactMaterial(new CANNON.ContactMaterial(mGround,mDie,{friction:.45,restitution:.18}));
+/* wall and die-to-die contacts are frictionless: a die cannot lean on the wall or rest
+   propped on another die, so it slides down flat (stacked/leaning rounds ~38% → ~4%) */
+world.addContactMaterial(new CANNON.ContactMaterial(mWall,mDie,{friction:0,restitution:.3}));
+world.addContactMaterial(new CANNON.ContactMaterial(mDie,mDie,{friction:0,restitution:.1}));
+function plane(mat,pos,axis,ang){const b=new CANNON.Body({mass:0,material:mat});b.addShape(new CANNON.Plane());b.position.set(...pos);b.quaternion.setFromAxisAngle(new CANNON.Vec3(...axis),ang);world.addBody(b)}
+plane(mGround,[0,0,0],[1,0,0],-Math.PI/2);
+plane(mWall,[0,WH+.75*(R+RIM/2)-.3,0],[1,0,0],Math.PI/2);
+/* round wall: 24 inward-facing planes */
+for(let i=0;i<24;i++){const t=i/24*Math.PI*2,nx=-Math.cos(t),nz=-Math.sin(t);plane(mWall,[R*Math.cos(t),0,R*Math.sin(t)],[0,1,0],Math.atan2(nx,nz))}
+
+/* click sound */
+let ac=null,lastClick=0,rumble=null,hum=null,soundOn=true,voiceOK=false;
+try{soundOn=localStorage.getItem('sicbo-sound')!=='off'}catch(e){}
+const sndBtn=document.getElementById('snd');
+function drawSnd(){sndBtn.textContent=soundOn?'聲音 開':'聲音 關';sndBtn.setAttribute('aria-pressed',soundOn)}
+drawSnd();
+/* phone vibration: the Android app's bridge, or the browser's Vibration API (Android Chrome; iPhone has none) */
+let hapOn=true;try{hapOn=localStorage.getItem('sicbo-haptic')!=='off'}catch(e){}
+const canBuzz=!!((window.AndroidTTS&&AndroidTTS.vibrate)||navigator.vibrate);
+const hapBtn=document.getElementById('hap');hapBtn.hidden=!canBuzz;
+function drawHap(){hapBtn.textContent=hapOn?'震動 開':'震動 關';hapBtn.setAttribute('aria-pressed',hapOn)}
+drawHap();
+hapBtn.addEventListener('click',e=>{e.stopPropagation();hapOn=!hapOn;drawHap();try{localStorage.setItem('sicbo-haptic',hapOn?'on':'off')}catch(_){}if(!hapOn)buzz(0,true);else buzz(30)});
+let lastTick=0;
+function buzz(ms,force){
+ if(!hapOn&&!force)return;
+ try{if(window.AndroidTTS&&AndroidTTS.vibrate)AndroidTTS.vibrate(ms);else if(navigator.vibrate)navigator.vibrate(ms)}catch(e){}
+}
+function tick(v){const t=performance.now();if(t-lastTick<70||phase==='shake')return;lastTick=t;buzz(Math.round(Math.min(40,6+v*2)))}
+sndBtn.addEventListener('click',e=>{e.stopPropagation();soundOn=!soundOn;drawSnd();try{localStorage.setItem('sicbo-sound',soundOn?'on':'off')}catch(_){}
+ if(!soundOn&&window.speechSynthesis)speechSynthesis.cancel()});
+function initAudio(){
+ try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){return}
+ if(!rumble){ /* looping noise shaped like dice rolling on felt; volume follows dice speed */
+  const n=ac.sampleRate*2,buf=ac.createBuffer(1,n,ac.sampleRate),d=buf.getChannelData(0);
+  for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(Math.random()<.04?1:.35);
+  const src=ac.createBufferSource();src.buffer=buf;src.loop=true;
+  const bp=ac.createBiquadFilter();bp.type='bandpass';bp.frequency.value=900;bp.Q.value=.8;
+  const g=ac.createGain();g.gain.value=0;src.connect(bp).connect(g).connect(ac.destination);src.start();rumble=g;
+  /* motor hum of the vibrating platform */
+  const o=ac.createOscillator();o.type='sawtooth';o.frequency.value=50;const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=260;
+  const hg=ac.createGain();hg.gain.value=0;o.connect(lp).connect(hg).connect(ac.destination);o.start();hum=hg;
+ }
+ /* iOS only allows speech that a tap starts: unlock it once */
+ if(!voiceOK&&window.speechSynthesis){try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u);voiceOK=true}catch(e){}}
+}
+function rollingSound(){
+ if(!rumble)return;let lvl=0;
+ if(soundOn)dice.forEach(({body:b})=>{if(b.position.y<H+.12)lvl+=Math.min(1,(b.velocity.norm()+b.angularVelocity.norm()*.25)/10)});
+ rumble.gain.setTargetAtTime(Math.min(.5,lvl*.22),ac.currentTime,.04);
+ if(hum)hum.gain.setTargetAtTime(soundOn?shakeAmp()*.12:0,ac.currentTime,.05);
+}
+function pickVoice(){const vs=window.speechSynthesis?speechSynthesis.getVoices():[];
+ return vs.find(v=>/zh[-_]TW/i.test(v.lang))||vs.find(v=>/zh[-_]HK/i.test(v.lang))||vs.find(v=>/^zh/i.test(v.lang))||vs.find(v=>/^yue/i.test(v.lang))}
+if(window.speechSynthesis){speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices()}
+function say(text){
+ if(!soundOn)return;
+ if(window.AndroidTTS){try{AndroidTTS.speak(text)}catch(e){}return} /* inside the Android app */
+ if(!window.speechSynthesis)return;
+ try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);const v=pickVoice();if(v)u.voice=v;u.lang=v?v.lang:'zh-TW';u.rate=.95;speechSynthesis.speak(u)}catch(e){}
+}
+function click(vol){if(!ac||!soundOn)return;const t=ac.currentTime;if(t-lastClick<.025)return;lastClick=t;
+ const len=.05,buf=ac.createBuffer(1,Math.floor(ac.sampleRate*len),ac.sampleRate),d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,4);
+ const src=ac.createBufferSource();src.buffer=buf;const f=ac.createBiquadFilter();f.type='bandpass';f.frequency.value=1800+Math.random()*1600;f.Q.value=2;
+ const gn=ac.createGain();gn.gain.value=vol*.9;src.connect(f).connect(gn).connect(ac.destination);src.start()}
+
+const dice=[0,1,2].map(i=>{
+ const mesh=new THREE.Mesh(dieGeo,mats);mesh.castShadow=true;scene.add(mesh);
+ const body=new CANNON.Body({mass:1,material:mDie,linearDamping:.08,angularDamping:.08,sleepSpeedLimit:.08,sleepTimeLimit:.25});
+ body.addShape(dieShape());
+ const a=i/3*Math.PI*2+.4;body.position.set(Math.cos(a)*1.35,H+1+i*.8,Math.sin(a)*1.35);randQuat(body.quaternion);world.addBody(body);
+ body.addEventListener('collide',e=>{const v=Math.abs(e.contact.getImpactVelocityAlongNormal());if(v>1.2)click(Math.min(1,v/16));if(v>3&&rolling)tick(v)});
+ return{mesh,body};
+});
+const rnd=(a,b)=>a+Math.random()*(b-a);
+/* physics shape: a cube with its 8 corners cut off, so dice slide off each other instead of wedging */
+function dieShape(){
+ const c=RR*1.1,pts=[],faces=[];
+ for(const sx of[-1,1])for(const sy of[-1,1])for(const sz of[-1,1])
+  pts.push([sx*H,sy*H,sz*(H-c)],[sx*H,sy*(H-c),sz*H],[sx*(H-c),sy*H,sz*H]);
+ const ns=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
+ for(const sx of[-1,1])for(const sy of[-1,1])for(const sz of[-1,1])ns.push([sx,sy,sz]);
+ const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+ for(const n of ns){
+  const m=Math.max(...pts.map(p=>dot(p,n))),idx=pts.map((p,i)=>i).filter(i=>dot(pts[i],n)>m-1e-6);
+  const cen=[0,1,2].map(k=>idx.reduce((t,i)=>t+pts[i][k],0)/idx.length);
+  const u=Math.abs(n[0])<.9?[0,-n[2],n[1]]:[-n[2],0,n[0]];const w=[n[1]*u[2]-n[2]*u[1],n[2]*u[0]-n[0]*u[2],n[0]*u[1]-n[1]*u[0]];
+  idx.sort((a,b)=>{const pa=pts[a].map((x,k)=>x-cen[k]),pb=pts[b].map((x,k)=>x-cen[k]);return Math.atan2(dot(pa,w),dot(pa,u))-Math.atan2(dot(pb,w),dot(pb,u))});
+  faces.push(idx);
+ }
+ return new CANNON.ConvexPolyhedron(pts.map(p=>new CANNON.Vec3(...p)),faces);
+}
+function randQuat(q){const u1=Math.random(),u2=Math.random()*2*Math.PI,u3=Math.random()*2*Math.PI,a=Math.sqrt(1-u1),b=Math.sqrt(u1);q.set(a*Math.sin(u2),a*Math.cos(u2),b*Math.sin(u3),b*Math.cos(u3))}
+const tmp=new CANNON.Vec3();
+function topFace(b){let best=-2,val=0;FACE_N.forEach((n,i)=>{b.quaternion.vmult(new CANNON.Vec3(...n),tmp);if(tmp.y>best){best=tmp.y;val=FACE_VAL[i]}});return{val,flat:best}}
+
+/* ===== game state ===== */
+const CHIPS=[[10000,'#2a6fd6'],[100000,'#7b2fb8'],[1000000,'#1f1f1f'],[10000000,'#c8891a']];
+/* money in 萬/億 units: 10000 → 1萬, 12345600 → 1234.56萬, 123450000 → 1億2345萬 */
+const wan=n=>{const sg=n<0?'-':'',a=Math.abs(n);
+ if(a<10000)return sg+a;
+ if(a>=1e8){const y=Math.floor(a/1e8),r=a-y*1e8;return sg+y+'億'+(r?wan(r):'')}
+ return sg+(a/10000).toLocaleString('en-US',{maximumFractionDigits:2,useGrouping:false})+'萬'};
+const BETS={big:{n:'大',pay:1,win:(s,t)=>!t&&s>=11},small:{n:'小',pay:1,win:(s,t)=>!t&&s<=10},odd:{n:'單',pay:1,win:(s,t)=>!t&&s%2===1},even:{n:'雙',pay:1,win:(s,t)=>!t&&s%2===0},triple:{n:'任圍',pay:30,win:(s,t)=>t}};
+let st={bal:1000000,hist:[]};
+try{const x=JSON.parse(localStorage.getItem('sicbo-macau')||'null');if(x&&typeof x.bal==='number'&&Array.isArray(x.hist))st=x}catch(e){}
+const save=()=>{try{localStorage.setItem('sicbo-macau',JSON.stringify(st))}catch(e){}};
+let chip=CHIPS[0][0],bets={},lastBets={},rolling=false,t0=0,still=0;
+const fmt=n=>n.toLocaleString('en-US');
+let toastT;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),1800)}
+
+$('#chips').innerHTML=CHIPS.map(([v,c])=>`<button class="chip${wan(v).length>4?' long':wan(v).length>3?' mid':''}" style="--c:${c}" data-v="${v}" aria-pressed="${v===chip}">${wan(v)}</button>`).join('');
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;chip=+b.dataset.v;document.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c===b))});
+
+function drawBets(){
+ document.querySelectorAll('.bet').forEach(el=>{const v=bets[el.dataset.k]||0,s=el.querySelector('.stake');s.textContent=v?wan(v):'';s.classList.toggle('on',!!v)});
+ $('#bal').textContent=wan(st.bal);
+}
+$('#table').addEventListener('click',e=>{
+ const el=e.target.closest('.bet');if(!el||rolling)return;
+ if(st.bal<chip){toast('籌碼不足');return}
+ document.querySelectorAll('.bet.win').forEach(b=>b.classList.remove('win'));
+ st.bal-=chip;bets[el.dataset.k]=(bets[el.dataset.k]||0)+chip;save();drawBets();
+});
+$('#clear').addEventListener('click',()=>{if(rolling)return;for(const k in bets)st.bal+=bets[k];bets={};save();drawBets()});
+$('#again').addEventListener('click',()=>{
+ if(rolling)return;const need=Object.values(lastBets).reduce((a,b)=>a+b,0);
+ if(!need){toast('上一局沒有下注');return}
+ for(const k in bets)st.bal+=bets[k];
+ if(st.bal<need){bets={};drawBets();toast('籌碼不足');return}
+ st.bal-=need;bets={...lastBets};save();drawBets();
+});
+/* ===== dialogs ===== */
+let lastFocus=null;
+function openM(id){lastFocus=document.activeElement;const m=$(id);m.hidden=false;(m.querySelector('input')||m.querySelector('[data-close]')).focus()}
+function closeM(m){m.hidden=true;if(lastFocus)lastFocus.focus()}
+document.querySelectorAll('.modal').forEach(m=>{
+ m.addEventListener('click',e=>{if(e.target===m||e.target.closest('[data-close]'))closeM(m)});
+ m.addEventListener('keydown',e=>{if(e.key==='Escape')closeM(m)});
+});
+$('#histBtn').addEventListener('click',()=>{
+ const n=st.hist.length;let staked=0,net=0;st.hist.forEach(h=>{if(!Array.isArray(h)){staked+=h.s||0;net+=h.n||0}});
+ $('#histSum').textContent=n?`共 ${fmt(n)} 局 · 總下注 ${wan(staked)} · 總輸贏 ${net>0?'+':''}${wan(net)}${n>300?' · 顯示最近 300 局':''}`:'還沒有擲骰記錄';
+ const rows=[];for(let i=n-1;i>=Math.max(0,n-300);i--){const h=st.hist[i],v=V(h),k=kind(v),s=v[0]+v[1]+v[2],o=Array.isArray(h)?null:h;
+  const nt=!o||!o.s?'未下注':(o.n>0?'+'+wan(o.n):o.n<0?wan(o.n):'打和');
+  rows.push(`<div class="hrow"><span class="no">#${i+1}</span><span class="dd">${v.map(x=>FACE[x-1]).join('')}</span><span class="sm ${k}">${s}</span><span class="kk ${k}">${k==='triple'?'豹':LABEL[k]}</span><span class="nt${o&&o.n>0?' w':''}">${nt}</span></div>`)}
+ $('#hlist').innerHTML=rows.join('');
+ openM('#mHist');
+});
+const PRESETS=[100000,1000000,10000000,100000000];
+$('#presets').innerHTML=PRESETS.map(v=>`<button class="btn" data-v="${v}">${wan(v)}</button>`).join('');
+$('#presets').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){$('#initIn').value=fmt(+b.dataset.v);$('#initErr').textContent=''}});
+$('#reset').addEventListener('click',()=>{if(rolling)return;$('#initIn').value=fmt(st.init||1000000);$('#initErr').textContent='';openM('#mReset');$('#initIn').select()});
+function doReset(){
+ const x=Number(String($('#initIn').value).replace(/[,，\s]/g,''));
+ if(!Number.isInteger(x)||x<10000||x>10000000000){$('#initErr').textContent='請輸入 1萬 到 100億 之間的整數';return}
+ st={bal:x,hist:[],init:x};bets={};lastBets={};save();drawBets();renderStats();$('#res').className='';
+ document.querySelectorAll('.bet.win').forEach(b=>b.classList.remove('win'));
+ closeM($('#mReset'));toast(`已重置，初始籌碼 ${wan(x)}`);
+}
+$('#resetOk').addEventListener('click',doReset);
+$('#initIn').addEventListener('keydown',e=>{if(e.key==='Enter')doReset()});
+
+/* ===== roll ===== */
+const res=$('#res'),hint=$('#hint');
+function roll(){
+ if(rolling)return;
+ if(!Object.keys(bets).length){toast('請先下注再開骰');const t=$('#table');t.classList.remove('need');void t.offsetWidth;t.classList.add('need');return}
+ initAudio();
+ rolling=true;rollBtn.disabled=true;res.className='';hint.style.opacity=0;t0=performance.now();still=0;
+ document.querySelectorAll('.bet.win').forEach(b=>b.classList.remove('win'));
+ phase='throw';pins.fill(null);hand.visible=false;
+ const a0=Math.random()*Math.PI*2;
+ dice.forEach((d,i)=>{const b=d.body,a=a0+(i-1)*.7,r=R-1.1;
+  b.position.set(Math.cos(a)*r,rnd(2.2,2.8)+i*1.8,Math.sin(a)*r);randQuat(b.quaternion);
+  const sp=rnd(12,17),tang=rnd(-.5,.5);
+  b.velocity.set(-Math.cos(a+tang)*sp,rnd(-1,3),-Math.sin(a+tang)*sp);
+  b.angularVelocity.set(rnd(-28,28),rnd(-28,28),rnd(-28,28));b.wakeUp()});
+}
+/* ===== after the throw: 1-second vibration, then the dealer =====
+   Once the dice come to rest they are all pinned: the vibration is only for show and can
+   no longer change any number. A die that ended on top of another, or leaning, is lifted by
+   the dealer's hand, turned flat with the same face up and set down on free felt. */
+let phase='idle',shakeT0=0,shakeEnd=0;const pins=[null,null,null];
+const isGood=b=>topFace(b).flat>=.99&&b.position.y<=H*1.04;
+function pinAll(){dice.forEach(({body:b},i)=>{pins[i]={p:b.position.clone(),q:b.quaternion.clone()};b.velocity.setZero();b.angularVelocity.setZero()})}
+function shake(sec){
+ buzz(Math.round(sec*1000)); /* the phone vibrates together with the dish */
+ const now=performance.now()/1000;shakeT0=now;shakeEnd=now+sec;phase='shake';pinAll();
+}
+function shakeAmp(){const now=performance.now()/1000;if(now>=shakeEnd)return 0;return Math.min(1,(now-shakeT0)/.15,(shakeEnd-now)/.3)}
+function vibrate(simT){
+ const amp=shakeAmp();
+ plat.position.set(amp?rnd(-.02,.02)*amp:0,amp?Math.sin(simT*2*Math.PI*28)*.04*amp:0,amp?rnd(-.02,.02)*amp:0);
+}
+function holdPins(){dice.forEach(({body:b},i)=>{const p=pins[i];if(!p)return;b.position.copy(p.p);b.quaternion.copy(p.q);b.velocity.setZero();b.angularVelocity.setZero()})}
+
+/* dealer's gold dice tongs: origin is the centre of the gripped die. They reach in from the
+   far side of the table and hold the die by two side faces, so its top face stays in view. */
+const hand=new THREE.Group();hand.visible=false;scene.add(hand);
+const tb=new THREE.Group();tb.rotation.x=.3;hand.add(tb); /* handle end tilted up, away from the felt */
+const TL=4.2,JX=H+.14,jaws=[];
+const velvetPad=new THREE.MeshStandardMaterial({color:'#5a0910',roughness:.9});
+function bar(x0,z0,x1,z1,w,h,mat){const len=Math.hypot(x1-x0,z1-z0),m=new THREE.Mesh(new THREE.BoxGeometry(w,h,len),mat);
+ m.position.set((x0+x1)/2,0,(z0+z1)/2);m.rotation.y=Math.atan2(x1-x0,z1-z0);m.castShadow=true;return m}
+[-1,1].forEach(sd=>{
+ const j=new THREE.Group();j.position.z=-TL;j.userData.side=sd;tb.add(j);jaws.push(j);
+ const ez=TL-(H+.55);
+ j.add(bar(0,0,sd*JX,ez,.07,.16,gold));                 /* arm from the hinge out to the side of the die */
+ j.add(bar(sd*JX,ez,sd*JX,TL+.32,.07,.16,gold));       /* straight jaw along the die's side face */
+ const pad=new THREE.Mesh(new THREE.BoxGeometry(.05,.42,.62),velvetPad);pad.position.set(sd*(H+.035),0,TL);j.add(pad);
+ const tip=new THREE.Mesh(new THREE.SphereGeometry(.07,12,8),gold);tip.position.set(sd*JX,0,TL+.32);j.add(tip);
+ j.add(bar(0,0,sd*.16,-1.1,.07,.14,gold));             /* handle behind the hinge */
+});
+{const pin=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,.3,20),gold);pin.position.z=-TL;tb.add(pin);
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(.32,.06,10,32),gold);ring.rotation.x=Math.PI/2;ring.position.z=-TL-1.4;tb.add(ring);}
+function grip(k){ /* k=0 open, 1 closed on the die */
+ jaws.forEach(j=>{j.rotation.y=j.userData.side*(1-k)*.07})}
+const ease=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
+const V3=(x,y,z)=>new THREE.Vector3(x,y,z);
+let dl=null;
+const SEG=3.1;
+function startDealer(list){
+ phase='dealer';dl={t0:performance.now()/1000,items:list.map(d=>({i:dice.indexOf(d)})),done:false};
+ hint.textContent='荷官整理骰子…';hint.style.opacity=1;
+}
+function prepare(it){
+ const pin=pins[it.i],q0=new THREE.Quaternion(pin.q.x,pin.q.y,pin.q.z,pin.q.w);
+ let best=-2,w=null;FACE_N.forEach(n=>{const v=V3(...n).applyQuaternion(q0);if(v.y>best){best=v.y;w=v}});
+ it.q0=q0;it.qF=new THREE.Quaternion().setFromUnitVectors(w,V3(0,1,0)).multiply(q0); /* same face up, lying flat */
+ /* also square it to the table so the tongs hold two side faces; this only turns it about the vertical */
+ let sv=null;FACE_N.forEach(n=>{const v=V3(...n).applyQuaternion(it.qF);v.y=0;if(v.lengthSq()>.5&&(!sv||Math.abs(v.x)>Math.abs(sv.x)))sv=v});
+ it.yaw0=0;
+ if(sv){sv.normalize();const qc=new THREE.Quaternion().setFromUnitVectors(sv,V3(Math.sign(sv.x)||1,0,0));it.qF.premultiply(qc);it.yaw0=-2*Math.atan2(qc.y,qc.w)} /* tongs first meet the die at its own angle */
+ it.p0=V3(pin.p.x,pin.p.y,pin.p.z);
+ const others=pins.filter((p,k)=>k!==it.i).map(p=>p.p),lim=R-S*.9;let x=0,z=0,ok=false;
+ for(let t=0;t<200&&!ok;t++){const a=Math.random()*Math.PI*2,rr=Math.sqrt(Math.random())*lim;x=Math.cos(a)*rr;z=Math.sin(a)*rr;ok=others.every(o=>Math.hypot(o.x-x,o.z-z)>S*1.6)}
+ it.p1=V3(x,H,z);it.ready=true;
+}
+function setPin(i,p,q){pins[i].p.set(p.x,p.y,p.z);pins[i].q.set(q.x,q.y,q.z,q.w)}
+function dealerStep(){
+ const t=(performance.now()/1000-dl.t0)*1.3,n=dl.items.length,LIFT=2.4,away=V3(0,4.5,-(R+7));
+ /* the glass dome lifts off first and goes back at the end */
+ const tEnd=.5+n*SEG,fade=ease(Math.min(t/.5,1,(tEnd+.5-t)/.5));
+ dome.material.opacity=.07*(1-fade);domeRim.material.opacity=.35*(1-fade);dome.visible=domeRim.visible=fade<.99;
+ const tt=t-.5,idx=Math.floor(tt/SEG);
+ if(tt<0||idx>=n){hand.visible=false;if(t>=tEnd+.5){dome.material.opacity=.07;domeRim.material.opacity=.35;dome.visible=domeRim.visible=true;dl.done=true}return}
+ const it=dl.items[idx];if(!it.ready)prepare(it);
+ const L=tt-idx*SEG,hp=new THREE.Vector3();let k=0,carry=null;
+ const above0=V3(it.p0.x,it.p0.y+1.8,it.p0.z),up0=V3(it.p0.x,LIFT,it.p0.z),up1=V3(it.p1.x,LIFT,it.p1.z);
+ if(L<.6)hp.lerpVectors(away,above0,ease(L/.6));
+ else if(L<.9)hp.lerpVectors(above0,it.p0,ease((L-.6)/.3));
+ else if(L<1.1){hp.copy(it.p0);k=ease((L-.9)/.2)}
+ else if(L<1.5){k=1;hp.lerpVectors(it.p0,up0,ease((L-1.1)/.4));carry=new THREE.Quaternion().slerpQuaternions(it.q0,it.qF,ease((L-1.1)/.4))}
+ else if(L<2.1){k=1;hp.lerpVectors(up0,up1,ease((L-1.5)/.6));carry=it.qF}
+ else if(L<2.4){k=1;hp.lerpVectors(up1,it.p1,ease((L-2.1)/.3));carry=it.qF}
+ else if(L<2.6){hp.copy(it.p1);k=1-ease((L-2.4)/.2);if(!it.clicked){it.clicked=true;click(.5);buzz(25)}}
+ else hp.lerpVectors(it.p1,away,ease((L-2.6)/.5));
+ if(L>=2.4)setPin(it.i,it.p1,it.qF);else if(carry)setPin(it.i,hp,carry);
+ hand.visible=true;hand.position.copy(hp);grip(k);
+ hand.rotation.y=L<1.1?it.yaw0:L<1.5?it.yaw0*(1-ease((L-1.1)/.4)):0;
+}
+function check(){
+ if(phase==='shake'&&shakeAmp()>0)return;
+ if(phase==='dealer'){dealerStep();if(!dl.done)return;phase='checked'}
+ if(phase==='throw'){
+  const calm=dice.every(({body:b})=>b.sleepState===CANNON.Body.SLEEPING||(b.velocity.norm()<.06&&b.angularVelocity.norm()<.06));
+  still=calm?still+1:0;
+  if(still<15&&performance.now()-t0<9000)return;
+  shake(1);return; /* every round ends with a 1-second vibration (dice pinned) */
+ }
+ const bad=dice.filter(({body:b})=>!isGood(b));
+ if(bad.length){startDealer(bad);return}
+ hint.style.opacity=0;
+ pins.fill(null);phase='idle';rolling=false;rollBtn.disabled=false;settle(dice.map(d=>topFace(d.body).val));
+}
+const LABEL={big:'大',small:'小',triple:'豹子'};
+const kind=v=>v[0]===v[1]&&v[1]===v[2]?'triple':(v[0]+v[1]+v[2]>=11?'big':'small');
+const V=h=>Array.isArray(h)?h:h.v; /* records: {v:[a,b,c],s:stake,n:net}; older ones are plain arrays */
+function settle(v){
+ const sum=v[0]+v[1]+v[2],tri=kind(v)==='triple',k=kind(v);
+ let staked=0,back=0;
+ for(const key in BETS){const el=$('#b-'+key);if(BETS[key].win(sum,tri))el.classList.add('win');
+  const s=bets[key]||0;staked+=s;if(s&&BETS[key].win(sum,tri))back+=s*(BETS[key].pay+1)}
+ st.bal+=back;
+ if(staked)lastBets={...bets};bets={};
+ st.hist.push({v,s:staked,n:back-staked});if(st.hist.length>2000)st.hist.splice(0,st.hist.length-2000);save();
+ $('#rc').textContent=LABEL[k];
+ $('#rs').textContent=`${v.join(' + ')} = ${sum}${tri?'':' · '+(sum%2?'單':'雙')}`;
+ const net=back-staked,rw=$('#rw');
+ rw.textContent=staked?(net>0?`贏 +${wan(net)}`:net<0?`輸 ${wan(net)}`:'打和'):'';
+ rw.style.color=net>0?'var(--gold)':'var(--mute)';
+ res.className='on '+k;
+ say(tri?`三個${v[0]}，豹子`:`${sum}點，${LABEL[k]}`);
+ drawBets();renderStats();
+ if(st.bal<CHIPS[0][0]&&!Object.keys(bets).length)setTimeout(()=>toast('籌碼用完了，可按「重置記錄」重新開始'),1200);
+}
+const FACE='⚀⚁⚂⚃⚄⚅';
+const THEORY={big:105/216,small:105/216,triple:6/216},COLOR={big:'var(--big)',small:'var(--small)',triple:'var(--gold)'};
+function renderStats(){
+ const n=st.hist.length,c={big:0,small:0,triple:0};st.hist.forEach(h=>c[kind(V(h))]++);
+ $('#n').textContent=`（共 ${fmt(n)} 局）`;
+ $('#stats').innerHTML=['big','small','triple'].map(k=>{const p=n?c[k]/n:0;return`<div class="row"><b style="color:${COLOR[k]}">${LABEL[k][0]}</b><div class="track"><div class="fill" style="width:${p*100}%;background:${COLOR[k]}"></div><div class="mark" style="left:${THEORY[k]*100}%"></div></div><small>${fmt(c[k])} 次 · ${(p*100).toFixed(1)}%｜理論 ${(THEORY[k]*100).toFixed(1)}%</small></div>`}).join('');
+ const road=$('#road');
+ road.innerHTML=n?st.hist.slice(-40).map(h=>{const v=V(h),k=kind(v),s=v[0]+v[1]+v[2];return`<div><div class="d">${v.map(x=>FACE[x-1]).join('')}</div><div class="s ${k}">${s}</div><div class="k ${k}">${k==='triple'?'豹':LABEL[k]}</div></div>`}).join(''):'<div class="empty">還沒有開過骰</div>';
+ road.scrollLeft=road.scrollWidth;
+}
+drawBets();renderStats();
+
+rollBtn.addEventListener('click',roll);
+stage.addEventListener('click',roll);
+stage.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();roll()}});
+
+/* camera: fit the round dish to the stage */
+function fit(){
+ const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;
+ const r=R+RIM+.25,tan=Math.tan(cam.fov*Math.PI/360);
+ const dist=Math.max(r/tan,r/(tan*cam.aspect))*1.02+1.2;
+ const dir=new THREE.Vector3(0,1,.2).normalize();
+ cam.position.copy(dir.multiplyScalar(dist));cam.lookAt(0,.2,0);cam.updateProjectionMatrix();
+}
+const ro=new ResizeObserver(fit);ro.observe(stage);fit();
+
+let last=performance.now(),acc=0,simT=0;const DT=1/120;
+function loop(now){
+ acc+=Math.min(.1,(now-last)/1000);last=now;
+ while(acc>=DT){simT+=DT;vibrate(simT);world.step(DT);holdPins();acc-=DT}
+ dice.forEach(({mesh,body})=>{mesh.position.copy(body.position).add(plat.position);mesh.quaternion.copy(body.quaternion)});
+ if(rolling)check();
+ rollingSound();
+ renderer.render(scene,cam);requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+window.__dice={isRolling:()=>rolling};
+}
+</script>
+</body>
+</html>
