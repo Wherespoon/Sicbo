@@ -17,13 +17,13 @@ header{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between
 h1{font:900 clamp(32px,6vw,50px)/1.05 "Noto Serif TC",serif;margin:0;color:var(--gold);text-shadow:0 2px 0 #5a3a00,0 0 18px #f0c75e55}
 h1 small{font:700 15px system-ui,sans-serif;color:var(--mute);margin-inline-start:10px;letter-spacing:.05em}
 .acts{display:flex;gap:8px}
-#snd,#hap{min-height:36px;padding:0 12px;font-size:14px}
+#snd,#hap{min-height:40px;padding:0 14px;font-size:16px}
 #snd[aria-pressed=true],#hap[aria-pressed=true]{color:var(--gold);border-color:var(--gold)}
 #hap[hidden]{display:none}
 #table.need{animation:shake .4s}
 @keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
 .bal{display:flex;gap:10px;align-items:center;font-variant-numeric:tabular-nums}
-.bal span{color:var(--mute);font-size:14px}
+.bal span{color:var(--mute);font-size:16px}
 .bal b{font:900 26px "Noto Serif TC",serif;color:var(--gold)}
 #stage{position:relative;flex:1 1 auto;min-height:260px;border-radius:22px;overflow:hidden;background:#0b0203;cursor:pointer;touch-action:manipulation;box-shadow:inset 0 0 0 3px var(--gold2),0 10px 40px #000a}
 #cv{display:block;width:100%;height:100%}
@@ -43,7 +43,7 @@ h1 small{font:700 15px system-ui,sans-serif;color:var(--mute);margin-inline-star
 .bet:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .bet strong{font:900 clamp(28px,4.6vw,44px)/1 "Noto Serif TC",serif;color:var(--gold)}
 .bet.t strong{font-size:clamp(20px,3vw,28px)}
-.bet small{display:block;font-size:13px;color:var(--mute);margin-top:4px}
+.bet small{display:block;font-size:16px;line-height:1.25;white-space:nowrap;color:var(--mute);margin-top:4px}
 .bet .stake{position:absolute;z-index:2;top:-10px;right:-8px;min-width:62px;height:62px;border-radius:50%;display:none;place-content:center;font:800 16px system-ui;text-shadow:0 1px 2px #000;color:#fff;background:radial-gradient(circle,#c41e2e 52%,#fff 53% 60%,#c41e2e 61%);box-shadow:0 2px 6px #000a;font-variant-numeric:tabular-nums}
 .bet .stake.on{display:grid}
 .bet.win{background:#f0c75e33;box-shadow:0 0 0 3px var(--gold),0 0 26px #f0c75eaa;animation:pulse 1s ease-in-out 3}
@@ -56,7 +56,7 @@ h1 small{font:700 15px system-ui,sans-serif;color:var(--mute);margin-inline-star
 .chip[aria-pressed=true]{transform:translateY(-6px);box-shadow:0 0 0 3px var(--gold),0 8px 12px #000a}
 .chip:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .sp{flex:1}
-.btn{font-family:inherit;font-size:16px;font-weight:700;min-height:48px;padding:0 18px;border-radius:99px;border:1px solid var(--gold2);background:transparent;color:var(--mute);cursor:pointer}
+.btn{font-family:inherit;font-size:18px;font-weight:700;min-height:48px;padding:0 18px;border-radius:99px;border:1px solid var(--gold2);background:transparent;color:var(--mute);cursor:pointer}
 #roll{white-space:nowrap;font:900 22px "Noto Serif TC",serif;min-height:58px;padding:0 40px;border:0;background:linear-gradient(#ffe08a,#d9a531);color:#4a1a00;box-shadow:0 4px 0 #7a5300}
 .btn:disabled,#roll:disabled{opacity:.5;cursor:wait}
 .btn:focus-visible,#roll:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
@@ -66,7 +66,7 @@ h2{font:900 20px "Noto Serif TC",serif;color:var(--gold);margin:0 0 10px}
 .card{background:#00000040;border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-top:14px}
 #road{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory}
 #road div{flex:none;width:58px;scroll-snap-align:end;text-align:center;border-radius:10px;padding:6px 2px;background:#ffffff0a;font-variant-numeric:tabular-nums}
-#road .d{font-size:13px;line-height:1.2;color:var(--mute)}
+#road .d{font-size:15px;line-height:1.2;color:var(--mute)}
 #road .s{font-size:20px;font-weight:800}
 #road .k{font:900 18px "Noto Serif TC",serif}
 .big{color:var(--big)}.small{color:var(--small)}.triple{color:var(--gold)}
@@ -77,8 +77,8 @@ h2{font:900 20px "Noto Serif TC",serif;color:var(--gold);margin:0 0 10px}
 .track{position:relative;height:14px;background:#ffffff14;border-radius:7px;overflow:hidden}
 .fill{height:100%;border-radius:7px;transition:width .4s}
 .mark{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink)}
-.row small{grid-column:2;color:var(--mute);margin-top:-4px}
-.card p{margin:6px 0;color:var(--mute);font-size:15px}
+.row small{grid-column:2;font-size:15px;color:var(--mute);margin-top:-4px}
+.card p{margin:6px 0;color:var(--mute);font-size:17px}
 .card p strong{color:var(--ink)}
 
 .acts2{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
@@ -88,10 +88,10 @@ h2{font:900 20px "Noto Serif TC",serif;color:var(--gold);margin:0 0 10px}
 .box h2{margin:0}
 .mhead{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .x{min-height:40px}
-.msum{color:var(--mute);font-size:15px;margin:8px 0 10px}
+.msum{color:var(--mute);font-size:17px;margin:8px 0 10px}
 .hlist{overflow-y:auto;border-top:1px solid var(--line)}
-.hrow{display:grid;grid-template-columns:3.4em 4.6em 2.4em 2.6em minmax(0,1fr);gap:6px;align-items:center;padding:9px 2px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;font-size:15px}
-.hrow .no{color:var(--mute);font-size:13px}
+.hrow{display:grid;grid-template-columns:3em 4.2em 2.2em 2.4em minmax(0,1fr);gap:6px;align-items:center;padding:9px 2px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;font-size:17px}
+.hrow .no{color:var(--mute);font-size:15px}
 .hrow .dd{font-size:20px;letter-spacing:1px;line-height:1}
 .hrow .sm{font-weight:800;text-align:end}
 .hrow .kk{font:900 18px "Noto Serif TC",serif;text-align:center}
@@ -101,35 +101,41 @@ h2{font:900 20px "Noto Serif TC",serif;color:var(--gold);margin:0 0 10px}
 #initIn{font:800 22px system-ui;min-height:52px;margin-top:6px;padding:0 14px;border-radius:12px;border:2px solid var(--gold2);background:#0006;color:var(--gold);width:100%;font-variant-numeric:tabular-nums}
 #initIn:focus{outline:none;border-color:var(--gold)}
 .presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.presets .btn{min-height:40px;font-size:14px}
-.err{color:var(--big);min-height:1.4em;margin:8px 0 0;font-size:14px}
+.presets .btn{min-height:44px;font-size:17px}
+.err{color:var(--big);min-height:1.4em;margin:8px 0 0;font-size:16px}
 .mfoot{display:flex;justify-content:flex-end;gap:10px;margin-top:8px}
 .btn.ok{background:linear-gradient(#ffe08a,#d9a531);color:#4a1a00;border:0}
-#toast{position:fixed;left:50%;top:72px;z-index:5;transform:translateX(-50%);background:#000d;border:1px solid var(--gold2);padding:10px 18px;border-radius:99px;opacity:0;transition:opacity .3s;pointer-events:none}
+#toast{font-size:18px;font-weight:700;position:fixed;left:50%;top:72px;z-index:5;transform:translateX(-50%);background:#000d;border:1px solid var(--gold2);padding:10px 18px;border-radius:99px;opacity:0;transition:opacity .3s;pointer-events:none}
 #toast.on{opacity:1}
 @media(max-width:640px){
  main{--pt:max(30px,env(safe-area-inset-top));padding:var(--pt) 10px 24px} /* keep the header below the phone's top bar fade */
  header{padding:0 2px 6px;margin-bottom:8px;flex-wrap:nowrap}
- h1{font-size:28px}h1 small{display:none}
- .bal b{font-size:22px}
+ h1{font-size:30px}h1 small{display:none}
+ .bal b{font-size:25px}
+ .bal span{display:none}
+ h1,.bal,.bal b,#snd,#hap{white-space:nowrap}
  #stage{border-radius:16px}
  #table{grid-template-columns:1.25fr 1fr 1.1fr 1fr 1.25fr;gap:5px;padding:6px;margin-top:8px;border-width:2px}
- .bet{min-height:64px;padding:4px 2px;border-radius:9px}
- .bet strong{font-size:28px}.bet.t strong{font-size:19px}
- .bet small{font-size:10.5px;margin-top:2px;line-height:1.2}
- .bet .stake{min-width:44px;height:44px;font-size:11px;white-space:nowrap;padding:0 3px;top:-9px;right:-7px}
+ .bet{min-height:74px;padding:4px 1px;border-radius:9px}
+ .bet strong{font-size:32px}.bet.t strong{font-size:22px}
+ .bet small{font-size:14px;margin-top:3px;line-height:1.2;letter-spacing:-.02em}
+ /* stake shown as a red pill on the cell's top edge so it never hides 小/大 */
+ .bet .stake{min-width:0;height:24px;font-size:14px;white-space:nowrap;padding:0 7px;top:-17px;right:50%;transform:translateX(50%);border-radius:99px;background:#c41e2e;border:2px solid #fff;box-shadow:0 2px 4px #000a}
+ .bet{padding-top:12px}
+ #table{margin-top:14px;padding-top:9px}
  .controls{gap:6px;margin-top:10px}
  .chips{gap:6px}
- .chip{width:42px;height:42px;font-size:10.5px}
- .chip.mid{font-size:9.5px}
- .chip.long{font-size:8.5px}
- .chips{gap:5px}
- .acts{gap:5px;margin-inline-start:auto}
- #snd,#hap{min-height:32px;padding:0 8px;font-size:12px}
+ .chips{flex:1 0 100%;justify-content:space-around}
+ .chip{width:56px;height:56px;font-size:15px}
+ .chip.mid{font-size:13.5px}
+ .chip.long{font-size:12px}
+ .sp{display:none}
+ .acts{gap:6px}
+ #snd,#hap{min-height:36px;padding:0 9px;font-size:14px}
  .bal{gap:6px}
  .chip[aria-pressed=true]{transform:translateY(-3px)}
- .btn{min-height:44px;padding:0 9px;font-size:13px}
- #roll{flex:1 0 100%;min-height:50px;font-size:21px}
+ .btn{min-height:50px;padding:0 10px;font-size:16px}
+ #roll{flex:1 1 auto;min-height:54px;padding:0 10px;font-size:24px}
 }
 @media(prefers-reduced-motion:reduce){#res b,.fill{transition:none}.bet.win{animation:none}}
 </style>
@@ -149,11 +155,11 @@ h2{font:900 20px "Noto Serif TC",serif;color:var(--gold);margin:0 0 10px}
 </div>
 
 <div id="table">
-<button class="bet" id="b-small" data-k="small"><strong>小</strong><small>4–10 · 1 賠 1</small><span class="stake"></span></button>
-<button class="bet t" id="b-odd" data-k="odd"><strong>單</strong><small>1 賠 1</small><span class="stake"></span></button>
-<button class="bet t" id="b-triple" data-k="triple"><strong>任圍</strong><small>豹子 · 1 賠 30</small><span class="stake"></span></button>
-<button class="bet t" id="b-even" data-k="even"><strong>雙</strong><small>1 賠 1</small><span class="stake"></span></button>
-<button class="bet" id="b-big" data-k="big"><strong>大</strong><small>11–17 · 1 賠 1</small><span class="stake"></span></button>
+<button class="bet" id="b-small" data-k="small"><strong>小</strong><small>4–10<br>1賠1</small><span class="stake"></span></button>
+<button class="bet t" id="b-odd" data-k="odd"><strong>單</strong><small>1賠1</small><span class="stake"></span></button>
+<button class="bet t" id="b-triple" data-k="triple"><strong>任圍</strong><small>豹子<br>1賠30</small><span class="stake"></span></button>
+<button class="bet t" id="b-even" data-k="even"><strong>雙</strong><small>1賠1</small><span class="stake"></span></button>
+<button class="bet" id="b-big" data-k="big"><strong>大</strong><small>11–17<br>1賠1</small><span class="stake"></span></button>
 </div>
 
 <div class="controls">
